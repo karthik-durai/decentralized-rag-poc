@@ -1,0 +1,69 @@
+services:
+  node-a:
+    build: ./node
+    environment:
+      - NODE_ID=node-a
+    volumes:
+      - node_a_index:/index
+      - ./data/node_a:/data:ro
+    ports:
+      - "8001:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  node-b:
+    build: ./node
+    environment:
+      - NODE_ID=node-b
+    volumes:
+      - node_b_index:/index
+      - ./data/node_b:/data:ro
+    ports:
+      - "8002:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  node-c:
+    build: ./node
+    environment:
+      - NODE_ID=node-c
+    volumes:
+      - node_c_index:/index
+      - ./data/node_c:/data:ro
+    ports:
+      - "8003:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  orchestrator:
+    build: ./orchestrator
+    environment:
+      - NODE_URLS=http://node-a:8000,http://node-b:8000,http://node-c:8000
+      - LITELLM_MODEL=${LITELLM_MODEL:-gpt-4o-mini}
+      - LITELLM_API_KEY=${LITELLM_API_KEY}
+      - LITELLM_PROXY_API_BASE=${LITELLM_PROXY_API_BASE}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+    ports:
+      - "8000:8000"
+    depends_on:
+      node-a:
+        condition: service_healthy
+      node-b:
+        condition: service_healthy
+      node-c:
+        condition: service_healthy
+
+volumes:
+  node_a_index:
+  node_b_index:
+  node_c_index:
